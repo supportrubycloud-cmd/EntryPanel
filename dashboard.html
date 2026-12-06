@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RubyCloud Admin Dashboard</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080e16;color:#e8f1ec;font-family:Arial,sans-serif}
+header{background:#111d29;padding:20px 5%;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #294437}
+.logo{font-size:22px;font-weight:bold;color:#54e69b}main{max-width:1150px;margin:auto;padding:28px 18px}
+small,.muted{color:#9aafa4}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px}
+.card,.panel{background:#111c29;border:1px solid #263e33;border-radius:12px;padding:20px}.number{font-size:30px;color:#54e69b;font-weight:bold;margin-top:12px}
+.panel{margin-top:22px;overflow-x:auto}input,textarea{width:100%;padding:12px;margin:7px 0 15px;background:#08130e;color:white;border:1px solid #354b42;border-radius:7px}
+label{display:block;color:#cbd5d1}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+button{padding:11px 16px;border:0;border-radius:7px;background:#16a34a;color:white;font-weight:bold;cursor:pointer}.logout{background:#9f3333}
+table{width:100%;border-collapse:collapse;min-width:600px}th,td{text-align:left;padding:13px;border-bottom:1px solid #294437}th{color:#54e69b}
+.flash{padding:13px;background:#19432e;border-radius:8px;margin:12px 0}.error{background:#50232a;color:#ffbfc2}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">RUBYCLOUD</div>
+ <form method="POST" action="/logout">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="logout">LOGOUT</button>
+ </form>
+</header>
+<main>
+<h1>Admin Dashboard</h1>
+<p class="muted">Manage your Minecraft hosting infrastructure.</p>
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% for category,message in messages %}<div class="flash {% if category == 'error' %}error{% endif %}">{{ message }}</div>{% endfor %}
+{% endwith %}
+<div class="cards">
+ <div class="card"><small>Total Servers</small><div class="number">{{ servers|length }}</div></div>
+ <div class="card"><small>Pterodactyl API</small><div class="number" style="font-size:20px">{{ "Configured" if api_configured else "Not configured" }}</div></div>
+ <div class="card"><small>Dashboard</small><div class="number" style="font-size:20px">ONLINE</div></div>
+</div>
+{% if api_error %}<div class="panel error"><b>API Connection Error</b><p>{{ api_error }}</p></div>{% endif %}
+<div class="panel">
+<h2>Create Minecraft Server</h2>
+<p class="muted">Use valid Pterodactyl User, Egg and Allocation IDs.</p>
+<form method="POST" action="/create-server">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label>Server Name</label><input name="name" placeholder="RubyCloud Survival" maxlength="100" required>
+<div class="grid">
+<div><label>Customer User ID</label><input type="number" name="user_id" min="1" required></div>
+<div><label>Egg ID</label><input type="number" name="egg_id" min="1" required></div>
+<div><label>Allocation ID</label><input type="number" name="allocation_id" min="1" required></div>
+<div><label>RAM (MB)</label><input type="number" name="memory" value="2048" min="1" required></div>
+<div><label>Disk (MB)</label><input type="number" name="disk" value="10240" min="1" required></div>
+<div><label>CPU (%)</label><input type="number" name="cpu" value="100" min="1" required></div>
+</div>
+<label>Docker Image</label><input name="docker_image" value="ghcr.io/pterodactyl/yolks:java_21" required>
+<label>Startup Command</label><input name="startup" value="java -Xms128M -Xmx{{SERVER_MEMORY}}M -jar server.jar" required>
+<label>Environment JSON</label><textarea name="environment" rows="5">{"SERVER_JARFILE":"server.jar","BUILD_NUMBER":"latest"}</textarea>
+<button type="submit">+ CREATE SERVER</button>
+</form>
+</div>
+<div class="panel">
+<h2>All Minecraft Servers</h2>
+{% if servers %}
+<table><thead><tr><th>ID</th><th>Name</th><th>Identifier</th><th>Node</th><th>User ID</th></tr></thead><tbody>
+{% for server in servers %}<tr><td>{{ server.attributes.id }}</td><td>{{ server.attributes.name }}</td><td>{{ server.attributes.identifier }}</td><td>{{ server.attributes.node }}</td><td>{{ server.attributes.user }}</td></tr>{% endfor %}
+</tbody></table>
+{% else %}<p class="muted">No servers found or API is not connected.</p>{% endif %}
+</div>
+</main>
+</body>
+</html>
